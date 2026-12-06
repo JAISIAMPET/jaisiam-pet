@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAISIAM PET | ใจสยามเพ็ท ช่วยสัตว์เลี้ยงและสัตว์จรจัดในไทย</title>
+<meta name="description" content="แพลตฟอร์มแจ้งเหตุสัตว์บาดเจ็บ หาบ้านให้สัตว์ และบริจาคช่วยเหลือสัตว์จรจัดในประเทศไทย">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      cream: { DEFAULT: '#FBF5E9', deep: '#F3E8D2' },
+      gold: { DEFAULT: '#C8962E', dark: '#8F6A17', light: '#F1DFAE' },
+      wine: { DEFAULT: '#7A1F3D', dark: '#561429', light: '#F4E1E4' },
+      ink: '#2E1A22'
+    },
+    fontFamily: {
+      display: ['"Noto Serif Thai"', 'serif'],
+      body: ['Sarabun', 'system-ui', 'sans-serif']
+    }
+  } }
+}
+</script>
+<style>
+  body { font-family: 'Sarabun', system-ui, sans-serif; }
+  :focus-visible { outline: 3px solid #C8962E; outline-offset: 2px; }
+  @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(122,31,61,.45); } 100% { box-shadow: 0 0 0 22px rgba(122,31,61,0); } }
+  .sos { animation: pulse-ring 2s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .sos { animation: none; } html { scroll-behavior: auto; } }
+  html { scroll-behavior: smooth; }
+  dialog::backdrop { background: rgba(46,26,34,.6); }
+</style>
+</head>
+<body class="bg-cream text-ink antialiased">
+
+<!-- Header -->
+<header class="sticky top-0 z-30 bg-cream/95 backdrop-blur border-b border-gold/30">
+  <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+    <a href="#top" class="font-display font-bold text-lg text-wine">JAISIAM <span class="text-gold-dark">PET</span></a>
+    <nav class="flex gap-4 text-sm font-medium" aria-label="เมนูหลัก">
+      <a href="#adopt" class="py-2 hover:text-wine">หาบ้าน</a>
+      <a href="#donate" class="py-2 hover:text-wine">บริจาค</a>
+      <a href="#report" class="py-2 text-wine font-semibold">แจ้งเหตุ</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- Hero + Emergency -->
+<section id="report" class="bg-wine text-cream">
+  <div class="max-w-5xl mx-auto px-4 py-10 md:py-16 grid md:grid-cols-2 gap-8 items-center">
+    <div>
+      <h1 class="font-display font-bold text-3xl md:text-4xl leading-snug">เจอสัตว์บาดเจ็บ<br>แจ้งเราได้ทันที</h1>
+      <p class="mt-3 text-cream/85 max-w-md leading-relaxed">ส่งตำแหน่งและรูปอาการให้อาสาสมัครและคลินิกใกล้เคียง ระหว่างรอ ให้อยู่ห่างจากสัตว์และไม่ให้อาหารหรือน้ำจนกว่าจะมีคนมาช่วย</p>
+      <p class="mt-4 text-sm text-gold-light">สายด่วน (ตัวอย่าง): <a href="tel:020000000" class="underline font-semibold">02-000-0000</a></p>
+    </div>
+    <div class="flex justify-center md:justify-end">
+      <button id="openReport" class="sos w-52 h-52 md:w-60 md:h-60 rounded-full bg-gold text-ink font-display font-bold text-xl shadow-xl border-4 border-gold-light flex flex-col items-center justify-center gap-1 hover:bg-gold-light transition-colors">
+        <span class="text-4xl" aria-hidden="true">🚑</span>
+        <span>แจ้งสัตว์บาดเจ็บ</span>
+        <span class="text-sm font-body font-medium">ใช้เวลาไม่ถึง 1 นาที</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Adoption -->
+<section id="adopt" class="max-w-5xl mx-auto px-4 py-12">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div>
+      <h2 class="font-display font-bold text-2xl text-wine">น้องที่กำลังรอบ้าน</h2>
+      <p class="mt-1 text-ink/70">ทุกตัวฉีดวัคซีนและตรวจสุขภาพแล้ว</p>
+    </div>
+    <div class="flex gap-2" role="group" aria-label="กรองชนิดสัตว์" id="petFilters"></div>
+  </div>
+  <div id="petGrid" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+  <p id="petEmpty" class="hidden mt-6 text-center text-ink/60">ยังไม่มีสัตว์ในหมวดนี้ ลองเลือกหมวดอื่นดูนะ</p>
+</section>
+
+<!-- Donation -->
+<section id="donate" class="bg-cream-deep border-y border-gold/30">
+  <div class="max-w-5xl mx-auto px-4 py-12">
+    <h2 class="font-display font-bold text-2xl text-wine">เคสที่ต้องการความช่วยเหลือ</h2>
+    <p class="mt-1 text-ink/70">ทุกยอดบริจาคถูกใช้กับเคสที่ระบุไว้ และอัปเดตความคืบหน้าให้ทราบ</p>
+    <div id="caseList" class="mt-6 grid gap-4 md:grid-cols-3"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="bg-ink text-cream/80 text-sm">
+  <div class="max-w-5xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between gap-2">
+    <p class="font-display text-gold-light">JAISIAM PET</p>
+    <p>ข้อมูลในหน้านี้เป็นตัวอย่างสำหรับทดสอบ © 2026</p>
+  </div>
+</footer>
+
+<!-- Report dialog -->
+<dialog id="reportDialog" class="w-[92vw] max-w-md rounded-2xl p-0 bg-cream text-ink">
+  <form id="reportForm" method="dialog" class="p-5 space-y-4" novalidate>
+    <div class="flex justify-between items-start">
+      <h3 class="font-display font-bold text-xl text-wine">แจ้งสัตว์บาดเจ็บ</h3>
+      <button type="button" id="closeReport" class="text-2xl leading-none px-2" aria-label="ปิด">×</button>
+    </div>
+    <label class="block text-sm font-medium">ชนิดสัตว์
+      <select name="type" class="mt-1 w-full rounded-lg border border-gold/50 bg-white px-3 py-2.5">
+        <option>สุนัข</option><option>แมว</option><option>อื่น ๆ</option>
+      </select>
+    </label>
+    <label class="block text-sm font-medium">อาการที่เห็น
+      <textarea name="detail" rows="3" required class="mt-1 w-full rounded-lg border border-gold/50 bg-white px-3 py-2" placeholder="เช่น ถูกรถชน ขาหลังเดินไม่ได้"></textarea>
+    </label>
+    <label class="block text-sm font-medium">สถานที่พบ
+      <input name="place" required class="mt-1 w-full rounded-lg border border-gold/50 bg-white px-3 py-2.5" placeholder="ถนน/ซอย/จุดสังเกต">
+    </label>
+    <button type="button" id="useGps" class="text-sm font-semibold text-wine underline">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
+    <label class="block text-sm font-medium">เบอร์ติดต่อกลับ
+      <input name="phone" type="tel" required class="mt-1 w-full rounded-lg border border-gold/50 bg-white px-3 py-2.5" placeholder="08x-xxx-xxxx">
+    </label>
+    <p id="formMsg" class="text-sm min-h-[1.25rem]" role="status"></p>
+    <button type="submit" class="w-full rounded-full bg-wine hover:bg-wine-dark text-cream font-semibold py-3">ส่งแจ้งเหตุ</button>
+  </form>
+</dialog>
+
+<!-- Donate dialog -->
+<dialog id="donateDialog" class="w-[92vw] max-w-md rounded-2xl p-0 bg-cream text-ink">
+  <div class="p-5 space-y-4">
+    <div class="flex justify-between items-start">
+      <h3 id="donateTitle" class="font-display font-bold text-xl text-wine"></h3>
+      <button type="button" id="closeDonate" class="text-2xl leading-none px-2" aria-label="ปิด">×</button>
+    </div>
+    <div class="grid grid-cols-3 gap-2" id="amountBtns"></div>
+    <p id="donateMsg" class="text-sm min-h-[1.25rem]" role="status"></p>
+    <button id="confirmDonate" class="w-full rounded-full bg-gold hover:bg-gold-light text-ink font-semibold py-3">ยืนยันบริจาค (จำลอง)</button>
+  </div>
+</dialog>
+
+<script>
+// ---------- ข้อมูลจำลอง (Mock data) ----------
+const pets = [
+  { id: 1, name: 'ข้าวตัง', type: 'dog', typeTh: 'สุนัข', age: '2 ปี', gender: 'ตัวผู้', area: 'เชียงใหม่', note: 'ขี้อ้อน เข้ากับเด็กได้ดี', emoji: '🐕' },
+  { id: 2, name: 'มะลิ', type: 'cat', typeTh: 'แมว', age: '8 เดือน', gender: 'ตัวเมีย', area: 'กรุงเทพฯ', note: 'ใช้กระบะทรายเป็นแล้ว', emoji: '🐈' },
+  { id: 3, name: 'ถุงทอง', type: 'dog', typeTh: 'สุนัข', age: '4 ปี', gender: 'ตัวเมีย', area: 'ขอนแก่น', note: 'สงบ เหมาะกับคอนโด', emoji: '🐶' },
+  { id: 4, name: 'ส้มจี๊ด', type: 'cat', typeTh: 'แมว', age: '1 ปี', gender: 'ตัวผู้', area: 'ภูเก็ต', note: 'ชอบเล่น ทำหมันแล้ว', emoji: '🐱' },
+  { id: 5, name: 'ทองแดง', type: 'dog', typeTh: 'สุนัข', age: '6 เดือน', gender: 'ตัวผู้', area: 'นครราชสีมา', note: 'ฉลาด ฝึกง่าย', emoji: '🐕‍🦺' },
+  { id: 6, name: 'ขนมปัง', type: 'cat', typeTh: 'แมว', age: '3 ปี', gender: 'ตัวเมีย', area: 'ชลบุรี', note: 'ชอบนอนตัก ไม่ดุ', emoji: '😺' }
+];
+
+const cases = [
+  { id: 1, title: 'ผ่าตัดขาน้องลูกชิ้น', story: 'ถูกรถชนกระดูกขาหัก ต้องผ่าตัดใส่เหล็กดามโดยเร็ว', goal: 18000, raised: 12400, donors: 87, status: 'เร่งด่วน' },
+  { id: 2, title: 'ค่าอาหารบ้านพักพิงหมาแก่', story: 'อาหารเม็ดสำหรับสุนัขสูงวัย 42 ตัวตลอดเดือนธันวาคม', goal: 25000, raised: 9800, donors: 41, status: 'ต่อเนื่อง' },
+  { id: 3, title: 'ทำหมันแมวจรชุมชนหลังวัด', story: 'ลดจำนวนแมวจรด้วยการทำหมันและฉีดวัคซีน 30 ตัว', goal: 15000, raised: 14100, donors: 103, status: 'ใกล้ครบ' }
+];
+
+const fmt = n => n.toLocaleString('th-TH');
+const $ = s => document.querySelector(s);
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- รายการสัตว์หาบ้าน ----------
+const filters = [['all', 'ทั้งหมด'], ['dog', 'สุนัข'], ['cat', 'แมว']];
+let activeFilter = 'all';
+
+function renderFilters() {
+  $('#petFilters').innerHTML = filters.map(([k, label]) => `
+    <button data-f="${k}" aria-pressed="${k === activeFilter}"
+      class="px-4 py-2 rounded-full text-sm font-medium border ${k === activeFilter ? 'bg-wine text-cream border-wine' : 'bg-white border-gold/50 hover:bg-gold-light'}">${label}</button>`).join('');
+}
+
+function renderPets() {
+  const list = pets.filter(p => activeFilter === 'all' || p.type === activeFilter);
+  $('#petEmpty').classList.toggle('hidden', list.length > 0);
+  $('#petGrid').innerHTML = list.map(p => `
+    <article class="bg-white rounded-2xl overflow-hidden border border-gold/30 flex flex-col">
+      <div class="h-36 bg-gradient-to-br from-gold-light to-wine-light flex items-center justify-center text-6xl" aria-hidden="true">${p.emoji}</div>
+      <div class="p-4 flex-1 flex flex-col">
+        <div class="flex items-baseline justify-between">
+          <h3 class="font-display font-bold text-lg text-wine">${escapeHtml(p.name)}</h3>
+          <span class="text-sm text-ink/60">${p.typeTh} · ${p.gender}</span>
+        </div>
+        <p class="text-sm text-ink/70 mt-1">อายุ ${p.age} · ${escapeHtml(p.area)}</p>
+        <p class="mt-2 text-sm flex-1">${escapeHtml(p.note)}</p>
+        <button data-adopt="${p.id}" class="mt-4 w-full rounded-full border-2 border-wine text-wine font-semibold py-2.5 hover:bg-wine hover:text-cream transition-colors">ขอรับเลี้ยง ${escapeHtml(p.name)}</button>
+      </div>
+    </article>`).join('');
+}
+
+$('#petFilters').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]');
+  if (!b) return;
+  activeFilter = b.dataset.f;
+  renderFilters(); renderPets();
+});
+
+$('#petGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-adopt]');
+  if (!b) return;
+  const p = pets.find(x => x.id === +b.dataset.adopt);
+  b.textContent = `บันทึกความสนใจใน${p.name}แล้ว (จำลอง)`;
+  b.disabled = true;
+  b.classList.add('opacity-70');
+});
+
+// ---------- เคสบริจาค ----------
+function renderCases() {
+  $('#caseList').innerHTML = cases.map(c => {
+    const pct = Math.min(100, Math.round(c.raised / c.goal * 100));
+    return `
+    <article class="bg-white rounded-2xl p-5 border border-gold/30 flex flex-col">
+      <span class="self-start text-xs font-semibold px-2.5 py-1 rounded-full bg-wine-light text-wine">${c.status}</span>
+      <h3 class="mt-3 font-display font-bold text-lg text-wine">${escapeHtml(c.title)}</h3>
+      <p class="mt-1 text-sm text-ink/75 flex-1">${escapeHtml(c.story)}</p>
+      <div class="mt-4" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="ความคืบหน้ายอดบริจาค ${escapeHtml(c.title)}">
+        <div class="h-2.5 rounded-full bg-cream-deep overflow-hidden"><div class="h-full bg-gold" style="width:${pct}%"></div></div>
+        <div class="mt-2 flex justify-between text-sm">
+          <span class="font-semibold">฿${fmt(c.raised)} <span class="font-normal text-ink/60">จาก ฿${fmt(c.goal)}</span></span>
+          <span class="text-ink/60">${c.donors} คน</span>
+        </div>
+      </div>
+      <button data-donate="${c.id}" class="mt-4 w-full rounded-full bg-wine hover:bg-wine-dark text-cream font-semibold py-2.5">บริจาคให้เคสนี้</button>
+    </article>`;
+  }).join('');
+}
+
+let currentCase = null, amount = 100;
+const amounts = [50, 100, 500];
+
+function renderAmounts() {
+  $('#amountBtns').innerHTML = amounts.map(a => `
+    <button data-a="${a}" aria-pressed="${a === amount}"
+      class="py-3 rounded-lg border font-semibold ${a === amount ? 'bg-wine text-cream border-wine' : 'bg-white border-gold/50'}">฿${a}</button>`).join('');
+}
+
+$('#caseList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-donate]');
+  if (!b) return;
+  currentCase = cases.find(c => c.id === +b.dataset.donate);
+  amount = 100;
+  $('#donateTitle').textContent = currentCase.title;
+  $('#donateMsg').textContent = '';
+  renderAmounts();
+  $('#donateDialog').showModal();
+});
+
+$('#amountBtns').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  amount = +b.dataset.a; renderAmounts();
+});
+
+$('#confirmDonate').addEventListener('click', () => {
+  currentCase.raised += amount;
+  currentCase.donors += 1;
+  renderCases();
+  $('#donateMsg').textContent = `ขอบคุณที่บริจาค ฿${fmt(amount)} ให้ "${currentCase.title}" (ข้อมูลจำลอง)`;
+  $('#donateMsg').className = 'text-sm text-wine font-medium';
+});
+$('#closeDonate').addEventListener('click', () => $('#donateDialog').close());
+
+// ---------- แจ้งเหตุฉุกเฉิน ----------
+const rd = $('#reportDialog'), rf = $('#reportForm'), msg = $('#formMsg');
+$('#openReport').addEventListener('click', () => { msg.textContent = ''; rd.showModal(); });
+$('#closeReport').addEventListener('click', () => rd.close());
+
+$('#useGps').addEventListener('click', () => {
+  if (!navigator.geolocation) { msg.textContent = 'อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง กรุณาพิมพ์สถานที่เอง'; return; }
+  msg.textContent = 'กำลังหาตำแหน่ง...';
+  navigator.geolocation.getCurrentPosition(
+    pos => { rf.place.value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`; msg.textContent = 'ได้ตำแหน่งแล้ว'; },
+    () => { msg.textContent = 'ไม่สามารถเข้าถึงตำแหน่งได้ กรุณาอนุญาตการเข้าถึงหรือพิมพ์สถานที่เอง'; }
+  );
+});
+
+rf.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!rf.detail.value.trim() || !rf.place.value.trim() || !rf.phone.value.trim()) {
+    msg.textContent = 'กรุณากรอกอาการ สถานที่ และเบอร์ติดต่อให้ครบ';
+    msg.className = 'text-sm text-wine font-medium';
+    return;
+  }
+  msg.textContent = 'รับเรื่องแล้ว อาสาสมัครจะโทรกลับโดยเร็ว (จำลอง)';
+  msg.className = 'text-sm text-green-800 font-medium';
+  rf.reset();
+});
+
+// ปิด dialog เมื่อแตะพื้นหลัง
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+renderFilters(); renderPets(); renderCases();
+</script>
+</body>
+  </html>
+  
