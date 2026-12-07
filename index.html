@@ -44,7 +44,7 @@ tailwind.config = {
     <nav class="flex gap-4 text-sm font-medium" aria-label="เมนูหลัก">
       <a href="#adopt" class="py-2 hover:text-wine">หาบ้าน</a>
       <a href="#donate" class="py-2 hover:text-wine">บริจาค</a>
-      <a href="#report" class="py-2 text-wine font-semibold">แจ้งเหตุ</a>
+      <a href="emergency.html" class="py-2 text-wine font-semibold">แจ้งเหตุ</a>
     </nav>
   </div>
 </header>
@@ -263,7 +263,7 @@ $('#closeDonate').addEventListener('click', () => $('#donateDialog').close());
 
 // ---------- แจ้งเหตุฉุกเฉิน ----------
 const rd = $('#reportDialog'), rf = $('#reportForm'), msg = $('#formMsg');
-$('#openReport').addEventListener('click', () => { msg.textContent = ''; rd.showModal(); });
+$('#openReport').addEventListener('click', () => { location.href = 'emergency.html'; });
 $('#closeReport').addEventListener('click', () => rd.close());
 
 $('#useGps').addEventListener('click', () => {
@@ -293,5 +293,4 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 renderFilters(); renderPets(); renderCases();
 </script>
 </body>
-  </html>
-  
+</html>
