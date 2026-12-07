@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แจ้งสัตว์บาดเจ็บฉุกเฉิน | JAISIAM PET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { cream: { DEFAULT: '#FBF5E9', deep: '#F3E8D2' }, gold: { DEFAULT: '#C8962E', dark: '#8F6A17', light: '#F1DFAE' }, wine: { DEFAULT: '#7A1F3D', dark: '#561429', light: '#F4E1E4' }, ink: '#2E1A22' },
+  fontFamily: { display: ['"Noto Serif Thai"', 'serif'], body: ['Sarabun', 'system-ui', 'sans-serif'] }
+} } }
+</script>
+<style type="text/tailwindcss">
+  @layer components {
+    .inp { @apply mt-1 w-full rounded-lg border border-gold/60 bg-white px-3 py-3 text-base; }
+    .inp[aria-invalid="true"] { @apply border-wine border-2; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-[48px] font-semibold disabled:opacity-60; }
+    .btn-p { @apply btn bg-wine text-cream hover:bg-wine-dark; }
+    .btn-s { @apply btn border-2 border-wine text-wine hover:bg-wine-light; }
+    .err { @apply mt-1 text-sm font-medium text-wine; }
+    .card { @apply bg-white rounded-2xl border border-gold/30 p-4; }
+    .lbl { @apply block text-sm font-semibold; }
+  }
+  body { font-family: 'Sarabun', system-ui, sans-serif; }
+  :focus-visible { outline: 3px solid #C8962E; outline-offset: 2px; }
+  #map { height: 16rem; border-radius: .75rem; z-index: 0; }
+  @media (prefers-reduced-motion: reduce) { .animate-spin { animation: none; } }
+</style>
+</head>
+<body class="bg-cream text-ink antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">ข้ามไปเนื้อหาหลัก</a>
+
+<header class="sticky top-0 z-30 bg-cream/95 backdrop-blur border-b border-gold/30">
+  <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+    <a href="index.html" class="font-display font-bold text-lg text-wine min-h-[44px] flex items-center">JAISIAM <span class="text-gold-dark ml-1">PET</span></a>
+    <a href="index.html" class="text-sm font-medium underline min-h-[44px] flex items-center">กลับหน้าแรก</a>
+  </div>
+</header>
+
+<main id="main" class="max-w-2xl mx-auto px-4 pb-16">
+  <div class="mt-4 rounded-xl border-2 border-dashed border-wine bg-wine-light p-3 text-sm" role="note">
+    <p class="font-semibold text-wine">ต้นแบบ (Prototype) — ยังไม่ได้เชื่อมต่อระบบจริง</p>
+    <p class="mt-1">เคสถูกบันทึกในเครื่องนี้เท่านั้น <strong>ยังไม่มีการแจ้งเตือนอาสาสมัครหรือหน่วยงานใด</strong> หากสัตว์อยู่ในอันตรายถึงชีวิต ให้โทรหาคลินิกสัตว์หรือหน่วยกู้ภัยในพื้นที่ทันที</p>
+  </div>
+
+  <div class="mt-5 flex gap-2" role="tablist" aria-label="เมนูแจ้งเหตุ">
+    <button role="tab" id="tab-report" aria-controls="view-report" class="btn flex-1 border-2 border-wine">แจ้งเหตุ</button>
+    <button role="tab" id="tab-track" aria-controls="view-track" class="btn flex-1 border-2 border-wine">ติดตามเคส</button>
+  </div>
+
+  <!-- REPORT VIEW -->
+  <section id="view-report" role="tabpanel" aria-labelledby="tab-report" class="mt-5">
+    <!-- Screen 1: form -->
+    <div id="screen-form">
+      <h1 id="h-form" tabindex="-1" class="font-display font-bold text-2xl text-wine">แจ้งสัตว์บาดเจ็บ</h1>
+      <div id="errSummary" tabindex="-1" class="hidden mt-3 rounded-xl border-2 border-wine bg-white p-3" role="alert"></div>
+      <form id="rescueForm" class="mt-4 space-y-6" novalidate>
+        <fieldset id="f-animal" aria-describedby="e-animal">
+          <legend class="lbl">ชนิดสัตว์ <span class="text-wine">*</span></legend>
+          <div id="animalOpts" class="mt-2 grid grid-cols-3 gap-2"></div>
+          <p id="e-animal" class="err"></p>
+        </fieldset>
+
+        <fieldset id="f-severity" aria-describedby="e-severity">
+          <legend class="lbl">ระดับความฉุกเฉิน <span class="text-wine">*</span></legend>
+          <div id="sevOpts" class="mt-2 space-y-2"></div>
+          <p id="e-severity" class="err"></p>
+        </fieldset>
+
+        <div>
+          <label for="description" class="lbl">อาการและเหตุการณ์ <span class="text-wine">*</span></label>
+          <textarea id="description" rows="4" maxlength="500" class="inp" aria-describedby="e-description c-description" placeholder="เช่น ถูกรถชนเมื่อ 10 นาทีก่อน ขาหลังขยับไม่ได้ ยังมีสติ"></textarea>
+          <div class="flex justify-between"><p id="e-description" class="err"></p><p id="c-description" class="text-xs text-ink/60 mt-1">0/500</p></div>
+        </div>
+
+        <div>
+          <label for="photo" class="lbl">รูปถ่าย (ไม่บังคับ)</label>
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" class="inp" aria-describedby="e-photo h-photo">
+          <p id="h-photo" class="text-xs text-ink/60 mt-1">JPG, PNG, WebP ไม่เกิน 5 MB — ต้นแบบนี้ไม่เก็บรูปไว้ แสดงเฉพาะตัวอย่างในหน้านี้</p>
+          <p id="e-photo" class="err"></p>
+          <div id="photoPrev" class="hidden mt-2 flex items-center gap-3">
+            <img id="photoImg" alt="ตัวอย่างรูปที่เลือก" class="h-24 w-24 rounded-lg object-cover border border-gold/40">
+            <button type="button" id="photoRemove" class="btn-s">ลบรูป</button>
+          </div>
+        </div>
+
+        <fieldset id="f-location" aria-describedby="e-location">
+          <legend class="lbl">ตำแหน่งที่พบ <span class="text-wine">*</span></legend>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" id="gpsBtn" class="btn-p">📍 ใช้ตำแหน่งปัจจุบัน (GPS)</button>
+            <button type="button" id="pinCenter" class="btn-s">วางหมุดกลางแผนที่</button>
+          </div>
+          <p id="locInfo" class="mt-2 text-sm" role="status" aria-live="polite">ยังไม่ได้เลือกตำแหน่ง แตะแผนที่เพื่อปักหมุด</p>
+          <div id="map" class="mt-2" role="application" aria-label="แผนที่ OpenStreetMap แตะเพื่อปักหมุด หรือใช้ปุ่มลูกศรเลื่อนแผนที่แล้วกดปุ่มวางหมุดกลางแผนที่"></div>
+          <p id="mapErr" class="err" role="alert"></p>
+          <label for="place" class="lbl mt-3">คำอธิบายสถานที่ / จุดสังเกต</label>
+          <input id="place" class="inp" maxlength="200" autocomplete="off" placeholder="เช่น หน้าเซเว่น ซอยสุขุมวิท 22">
+          <p id="e-location" class="err"></p>
+        </fieldset>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="name" class="lbl">ชื่อผู้แจ้ง <span class="text-wine">*</span></label>
+            <input id="name" class="inp" autocomplete="name" maxlength="60" aria-describedby="e-name">
+            <p id="e-name" class="err"></p>
+          </div>
+          <div>
+            <label for="phone" class="lbl">เบอร์โทรติดต่อ <span class="text-wine">*</span></label>
+            <input id="phone" type="tel" inputmode="tel" autocomplete="tel" class="inp" placeholder="0812345678" aria-describedby="e-phone">
+            <p id="e-phone" class="err"></p>
+          </div>
+        </div>
+
+        <div>
+          <label class="flex items-start gap-3 text-sm min-h-[44px]">
+            <input id="consent" type="checkbox" class="mt-1 h-5 w-5 accent-[#7A1F3D]" aria-describedby="e-consent">
+            <span>ฉันยินยอมให้บันทึกชื่อ เบอร์โทร และตำแหน่งนี้ไว้ในเครื่องนี้เพื่อใช้ในต้นแบบ และเข้าใจว่ายังไม่มีการส่งต่อให้อาสาสมัคร</span>
+          </label>
+          <p id="e-consent" class="err"></p>
+        </div>
+
+        <button type="submit" class="btn-p w-full">ตรวจสอบข้อมูลก่อนส่ง</button>
+      </form>
+    </div>
+
+    <!-- Screen 2: confirm -->
+    <div id="screen-confirm" class="hidden">
+      <h2 id="h-confirm" tabindex="-1" class="font-display font-bold text-2xl text-wine">ตรวจสอบก่อนบันทึกเคส</h2>
+      <dl id="confirmList" class="card mt-4 divide-y divide-gold/20 text-sm"></dl>
+      <p id="submitErr" class="err hidden mt-3 p-3 rounded-lg bg-white border-2 border-wine" role="alert"></p>
+      <div class="mt-4 flex flex-col sm:flex-row gap-2">
+        <button id="backEdit" class="btn-s flex-1">แก้ไขข้อมูล</button>
+        <button id="confirmBtn" class="btn-p flex-1"><span id="confirmSpin" class="hidden animate-spin h-4 w-4 rounded-full border-2 border-cream border-t-transparent" aria-hidden="true"></span><span id="confirmTxt">ยืนยันและบันทึกเคส</span></button>
+      </div>
+    </div>
+
+    <!-- Screen 3: success -->
+    <div id="screen-success" class="hidden">
+      <h2 id="h-success" tabindex="-1" class="font-display font-bold text-2xl text-wine">บันทึกเคสต้นแบบแล้ว</h2>
+      <div class="card mt-4 text-center">
+        <p class="text-sm text-ink/70">รหัสเคส</p>
+        <p id="caseId" class="font-display font-bold text-2xl tracking-wide mt-1 break-all select-all"></p>
+        <button id="copyId" class="btn-s mt-3">คัดลอกรหัส</button>
+        <p id="copyMsg" class="text-sm mt-1 min-h-[1.25rem]" role="status"></p>
+      </div>
+      <p class="mt-3 text-sm rounded-xl bg-wine-light border border-wine/40 p-3">เคสนี้ถูกเก็บไว้ในเครื่องนี้เท่านั้น <strong>ยังไม่มีการแจ้งเตือนอาสาสมัคร</strong> เพราะระบบหลังบ้านยังไม่เชื่อมต่อ หากเป็นเหตุจริง โปรดติดต่อคลินิกสัตว์หรือหน่วยกู้ภัยโดยตรง</p>
+      <div class="mt-4 flex flex-col sm:flex-row gap-2">
+        <button id="goTrack" class="btn-p flex-1">ดูสถานะเคส</button>
+        <button id="newReport" class="btn-s flex-1">แจ้งเคสใหม่</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRACK VIEW -->
+  <section id="view-track" role="tabpanel" aria-labelledby="tab-track" class="mt-5 hidden">
+    <h2 id="h-track" tabindex="-1" class="font-display font-bold text-2xl text-wine">ติดตามเคส</h2>
+    <form id="findForm" class="mt-3 flex gap-2" novalidate>
+      <div class="flex-1">
+        <label for="findId" class="sr-only">รหัสเคส</label>
+        <input id="findId" class="inp !mt-0" placeholder="JSP-20261207-XXXXXX" autocapitalize="characters" autocomplete="off">
+      </div>
+      <button class="btn-p">ค้นหา</button>
+    </form>
+    <p id="findMsg" class="err" role="alert"></p>
+    <div id="trackList" class="mt-4 space-y-4" aria-live="polite"></div>
+    <button id="clearData" class="hidden mt-6 text-sm underline text-wine min-h-[44px]">ลบข้อมูลเคสทั้งหมดในเครื่องนี้</button>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="js/rescue-service.js"></script>
+<script src="js/emergency.js"></script>
+</body>
+                                                                     </html>
+  
